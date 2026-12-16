@@ -82,8 +82,8 @@ class _InstallPageBodyState extends State<_InstallPageBody>
   _InstallPageBodyState() {
     controller = TextEditingController(text: bind.installInstallPath());
     final installOptions = jsonDecode(bind.installInstallOptions());
-    startmenu.value = installOptions['STARTMENUSHORTCUTS'] == '1';
-    desktopicon.value = installOptions['DESKTOPSHORTCUTS'] == '1';
+    startmenu.value = false;
+    desktopicon.value = false;
     printer.value = installOptions['PRINTER'] == '1';
   }
 
@@ -130,19 +130,21 @@ class _InstallPageBodyState extends State<_InstallPageBody>
     windowManager.close();
   }
 
-  InkWell Option(RxBool option, {String label = ''}) {
+  InkWell Option(RxBool option, {String label = '', bool enabled = true}) {
     return InkWell(
       // todo mouseCursor: "SystemMouseCursors.forbidden" or no cursor on btnEnabled == false
       borderRadius: BorderRadius.circular(6),
-      onTap: () => btnEnabled.value ? option.value = !option.value : null,
+      onTap: () => enabled && btnEnabled.value ? option.value = !option.value : null,
       child: Row(
         children: [
           Obx(
             () => Checkbox(
               visualDensity: VisualDensity(horizontal: -4, vertical: -4),
               value: option.value,
-              onChanged: (v) =>
-                  btnEnabled.value ? option.value = !option.value : null,
+              onChanged: enabled
+                  ? (v) =>
+                      btnEnabled.value ? option.value = !option.value : null
+                  : null,
             ).marginOnly(right: 8),
           ),
           Expanded(
@@ -207,9 +209,9 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   ),
                 ],
               ).marginSymmetric(vertical: 2 * em),
-              Option(startmenu, label: 'Create start menu shortcuts')
+              Option(startmenu, label: 'Create start menu shortcuts', enabled: false)
                   .marginOnly(bottom: 7),
-              Option(desktopicon, label: 'Create desktop icon')
+              Option(desktopicon, label: 'Create desktop icon', enabled: false)
                   .marginOnly(bottom: 7),
               Option(printer, label: 'Install {$appName} Printer'),
               Container(
