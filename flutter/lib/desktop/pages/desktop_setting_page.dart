@@ -74,7 +74,8 @@ class DesktopSettingPage extends StatefulWidget {
     if (!bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) != 'Y')
       SettingsTabKey.network,
-    if (!bind.isIncomingOnly()) SettingsTabKey.display,
+    // SOS: Display tab stays visible/selectable even in incoming-only mode.
+    SettingsTabKey.display,
     if (!bind.isDisableAccount()) SettingsTabKey.account,
     if (isWindows &&
         !bind.isDisableSettings() &&
@@ -90,6 +91,10 @@ class DesktopSettingPage extends StatefulWidget {
       _DesktopSettingPageState(initialTabkey);
 
   static void switch2page(SettingsTabKey page) {
+    // SOS: General and Network tabs are grey-locked; land on Security instead.
+    if (page == SettingsTabKey.general || page == SettingsTabKey.network) {
+      page = SettingsTabKey.safety;
+    }
     try {
       int index = tabKeys.indexOf(page);
       if (index == -1) {
@@ -130,8 +135,13 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
 
   _DesktopSettingPageState(SettingsTabKey initialTabkey) {
     var initialIndex = DesktopSettingPage.tabKeys.indexOf(initialTabkey);
-    if (initialIndex == -1) {
-      initialIndex = 0;
+    if (initialIndex == -1 ||
+        initialTabkey == SettingsTabKey.general ||
+        initialTabkey == SettingsTabKey.network) {
+      // SOS: General/Network are grey-locked, open on Security.
+      initialIndex =
+          DesktopSettingPage.tabKeys.indexOf(SettingsTabKey.safety);
+      if (initialIndex == -1) initialIndex = 0;
     }
     selectedTab = DesktopSettingPage.tabKeys[initialIndex].obs;
     Get.put<Rx<SettingsTabKey>>(selectedTab, tag: _kSettingPageTabKeyTag);
@@ -223,29 +233,36 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   List<Widget> _children() {
     final children = List<Widget>.empty(growable: true);
     for (final tab in DesktopSettingPage.tabKeys) {
+      Widget page;
       switch (tab) {
         case SettingsTabKey.general:
-          children.add(const _General());
+          page = const _General();
           break;
         case SettingsTabKey.safety:
-          children.add(const _Safety());
+          page = const _Safety();
           break;
         case SettingsTabKey.network:
-          children.add(const _Network());
+          page = const _Network();
           break;
         case SettingsTabKey.display:
-          children.add(const _Display());
+          page = const _Display();
           break;
         case SettingsTabKey.account:
-          children.add(const _Account());
+          page = const _Account();
           break;
         case SettingsTabKey.printer:
-          children.add(const _Printer());
+          page = const _Printer();
           break;
         case SettingsTabKey.about:
-          children.add(const _About());
+          page = const _About();
           break;
       }
+      // SOS: General and Network content is greyed out and not interactive;
+      // Security/Display/Account (and Printer/About) stay usable.
+      if (tab == SettingsTabKey.general || tab == SettingsTabKey.network) {
+        page = IgnorePointer(child: Opacity(opacity: 0.5, child: page));
+      }
+      children.add(page);
     }
     return children;
   }
@@ -293,16 +310,10 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           Expanded(
             child: Container(
               color: Theme.of(context).scaffoldBackgroundColor,
-              // SOS: settings content is greyed out and not interactive.
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: 0.5,
-                  child: PageView(
-                    controller: controller,
-                    physics: NeverScrollableScrollPhysics(),
-                    children: _children(),
-                  ),
-                ),
+              child: PageView(
+                controller: controller,
+                physics: NeverScrollableScrollPhysics(),
+                children: _children(),
               ),
             ),
           )
@@ -361,7 +372,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
-      final bool disabled = true; // SOS: all settings tabs greyed out
+      final bool disabled = tab.key == SettingsTabKey.general ||
+          tab.key == SettingsTabKey.network; // SOS: only General/Network grey-locked
       return SizedBox(
         width: _kTabWidth,
         height: _kTabHeight,
@@ -380,7 +392,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             Container(
               width: 4,
               height: _kTabHeight * 0.7,
-              color: null,
+              color: selected && !disabled ? _accentColor : null,
             ),
             Icon(
               selected ? tab.selected : tab.unselected,
@@ -1036,7 +1048,9 @@ class _Safety extends StatefulWidget {
 class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  bool locked = bind.mainIsInstalled();
+  // SOS: no unlock gate; only the set-permanent-password button is editable,
+  // everything else on this page is fixed/disabled in code or by preset.
+  bool locked = false;
   final scrollController = ScrollController();
 
   @override
@@ -1058,7 +1072,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 _Card(title: '2FA', children: [tfa()]),
                 if (!isChangeIdDisabled())
                   _Card(title: 'ID', children: [changeId()]),
-                more(context),
+                IgnorePointer(
+                    child: Opacity(opacity: 0.5, child: more(context))),
               ]),
             ),
           ],
@@ -1066,7 +1081,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
   }
 
   Widget tfa() {
-    bool enabled = !locked;
+    bool enabled = false; // SOS: 2FA grey-locked
     // Simple temp wrapper for PR check
     tmpWrapper() {
       RxBool has2fa = bind.mainHasValid2FaSync().obs;
@@ -1104,9 +1119,11 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 ],
               )),
         ),
-        onTap: () {
-          onChanged(!has2fa.value);
-        },
+        onTap: enabled
+            ? () {
+                onChanged(!has2fa.value);
+              }
+            : null,
       ).marginOnly(left: _kCheckBoxLeftMargin);
       if (!has2fa.value) {
         return tfa;
@@ -1147,9 +1164,11 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     ],
                   ))),
         ),
-        onTap: () {
-          onChangedBot(!hasBot.value);
-        },
+        onTap: enabled
+            ? () {
+                onChangedBot(!hasBot.value);
+              }
+            : null,
       ).marginOnly(left: _kCheckBoxLeftMargin + 30);
 
       final trust = Row(
@@ -1167,18 +1186,14 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   showToast(error.toString());
                 }
               },
-                  enabled: !locked, update: (v) {
+                  enabled: false, update: (v) {
                 setState(() {});
               }),
             ),
           ),
           if (mainGetBoolOptionSync(kOptionEnableTrustedDevices))
             ElevatedButton(
-                onPressed: locked
-                    ? null
-                    : () {
-                        manageTrustedDeviceDialog();
-                      },
+                onPressed: null,
                 child: Text(translate('Manage trusted devices')))
         ],
       ).marginOnly(left: 30);
@@ -1190,7 +1205,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           trust,
           if (mainGetBoolOptionSync(kOptionEnableTrustedDevices))
             trustedDeviceExpiration(
-              enabled: !locked,
+              enabled: false,
               onChanged: () {
                 if (mounted) setState(() {});
               },
@@ -1209,8 +1224,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     return ChangeNotifierProvider.value(
         value: gFFI.serverModel,
         child: Consumer<ServerModel>(builder: ((context, model, child) {
-          return _Button('Change ID', changeIdDialog,
-              enabled: !locked && model.connectStatus > 0);
+          // SOS: Change ID button visible but grey-locked.
+          return _Button('Change ID', changeIdDialog, enabled: false);
         })));
   }
 
