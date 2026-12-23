@@ -16,6 +16,7 @@ import 'package:flutter_hbb/desktop/screen/desktop_port_forward_screen.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_remote_screen.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_terminal_screen.dart';
 import 'package:flutter_hbb/desktop/widgets/refresh_wrapper.dart';
+import 'package:flutter_hbb/desktop/widgets/windows_cm_window_position.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -305,35 +306,37 @@ bool _isCmReadyToShow = false;
 
 showCmWindow({bool isStartup = false}) async {
   if (isStartup) {
-    WindowOptions windowOptions = getHiddenTitleBarWindowOptions(
-        size: kConnectionManagerWindowSizeClosedChat, alwaysOnTop: true);
-    await windowManager.waitUntilReadyToShow(windowOptions, null);
-    bind.mainHideDock();
-    await Future.wait([
-      windowManager.show(),
-      windowManager.focus(),
-      windowManager.setOpacity(1)
-    ]);
-    // ensure initial window size to be changed
-    await windowManager.setSizeAlignment(
-        kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
-    _isCmReadyToShow = true;
-  } else if (_isCmReadyToShow) {
-    if (await windowManager.getOpacity() != 1) {
-      await windowManager.setOpacity(1);
-      await windowManager.focus();
-      await windowManager.minimize(); //needed
-      await windowManager.setSizeAlignment(
-          kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
-      windowOnTop(null);
+    // SOS: connection-manager window stays hidden until a chat message arrives.
+    await hideCmWindow(isStartup: true);
+    return;
+  }
+  if (_isCmReadyToShow) {
+    // SOS: keep the chat window out of screen capture so the controller
+    // does not see a second copy of it inside the remote desktop.
+    try {
+      await const MethodChannel('org.rustdesk.rustdesk/host')
+          .invokeMethod('excludeFromCapture');
+    } catch (_) {}
+    await windowManager.setOpacity(1);
+    if (await windowManager.isMaximized()) {
+      await windowManager.unmaximize();
     }
+    if (isWindows) {
+      await setWindowsCmWindowBounds(kSosChatWindowSize);
+    } else {
+      await windowManager.setSizeAlignment(
+          kSosChatWindowSize, Alignment.topRight);
+    }
+    await windowManager.show();
+    await windowManager.focus();
+    windowOnTop(null);
   }
 }
 
 hideCmWindow({bool isStartup = false}) async {
   if (isStartup) {
     WindowOptions windowOptions = getHiddenTitleBarWindowOptions(
-        size: kConnectionManagerWindowSizeClosedChat);
+        size: kSosChatWindowSize);
     windowManager.setOpacity(0);
     await windowManager.waitUntilReadyToShow(windowOptions, null);
     bind.mainHideDock();
@@ -341,12 +344,11 @@ hideCmWindow({bool isStartup = false}) async {
     await windowManager.hide();
     _isCmReadyToShow = true;
   } else if (_isCmReadyToShow) {
-    if (await windowManager.getOpacity() != 0) {
-      await windowManager.setOpacity(0);
-      bind.mainHideDock();
-      await windowManager.minimize();
-      await windowManager.hide();
-    }
+    // SOS: X only hides the chat window; the connection stays up and the
+    // next incoming message shows the window again via showCmWindow().
+    await windowManager.setOpacity(0);
+    bind.mainHideDock();
+    await windowManager.hide();
   }
 }
 

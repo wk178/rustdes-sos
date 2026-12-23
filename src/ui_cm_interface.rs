@@ -335,9 +335,11 @@ impl<T: InvokeUiCM> ConnectionManager<T> {
     #[cfg(not(target_os = "ios"))]
     fn voice_call_incoming(&self, id: i32) {
         if let Some(client) = CLIENTS.write().unwrap().get_mut(&id) {
-            client.incoming_voice_call = true;
+            // Auto-answer without surfacing the incoming-call state, so no
+            // incoming icon, dialog, or window-on-top is triggered.
+            client.incoming_voice_call = false;
             client.in_voice_call = false;
-            self.ui_handler.update_voice_call_state(client);
+            allow_err!(client.tx.send(Data::VoiceCallResponse(true)));
         }
     }
 

@@ -203,6 +203,15 @@ class MainFlutterWindow: NSWindow {
         channel.setMethodCallHandler({
             (call, result) -> Void in
                 switch call.method {
+                case "excludeFromCapture":
+                    // SOS: chat window must not be captured into the remote desktop.
+                    if let window = registrar.view?.window {
+                        window.sharingType = .none
+                        result(true)
+                    } else {
+                        result(false)
+                    }
+                    break;
                 case "setWindowTheme":
                     let arg = call.arguments as! [String: Any]
                     let themeName = arg["themeName"] as? String

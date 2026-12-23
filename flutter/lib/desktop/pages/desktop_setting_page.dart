@@ -293,10 +293,16 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           Expanded(
             child: Container(
               color: Theme.of(context).scaffoldBackgroundColor,
-              child: PageView(
-                controller: controller,
-                physics: NeverScrollableScrollPhysics(),
-                children: _children(),
+              // SOS: settings content is greyed out and not interactive.
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.5,
+                  child: PageView(
+                    controller: controller,
+                    physics: NeverScrollableScrollPhysics(),
+                    children: _children(),
+                  ),
+                ),
               ),
             ),
           )
@@ -355,11 +361,12 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
+      final bool disabled = true; // SOS: all settings tabs greyed out
       return SizedBox(
         width: _kTabWidth,
         height: _kTabHeight,
         child: InkWell(
-          onTap: () {
+          onTap: disabled ? null : () {
             if (selectedTab.value != tab.key) {
               int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
               if (index == -1) {
@@ -373,17 +380,17 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             Container(
               width: 4,
               height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+              color: null,
             ),
             Icon(
               selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
+              color: disabled ? Colors.grey : (selected ? _accentColor : null),
               size: 20,
             ).marginOnly(left: 13, right: 10),
             Text(
               translate(tab.label),
               style: TextStyle(
-                  color: selected ? _accentColor : null,
+                  color: disabled ? Colors.grey : (selected ? _accentColor : null),
                   fontWeight: FontWeight.w400,
                   fontSize: _kContentFontSize),
             ),
@@ -1327,10 +1334,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     value: value,
                     groupValue: currentValue,
                     label: value,
-                    onChanged: locked ||
-                            value !=
-                                passwordValues[passwordKeys
-                                    .indexOf(kUsePermanentPassword)]
+                    onChanged: true
                         ? null
                         : ((value) async {
                             callback() async {
@@ -1453,9 +1457,11 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   enabled: tmpEnabled && !locked),
             if (usePassword) numericOneTimePassword,
             if (usePassword) radios[1],
-            if (usePassword && !isChangePermanentPasswordDisabled())
+            if (usePassword)
               _SubButton('Set permanent password', setPasswordDialog,
-                  permEnabled && !locked),
+                  !isChangePermanentPasswordDisabled() &&
+                      permEnabled &&
+                      !locked),
             // if (usePassword)
             //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
             if (usePassword) radios[2],
@@ -1618,7 +1624,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 ],
               )),
         ),
-        onTap: enabled
+        onTap: enabled && !isOptFixed
             ? () {
                 onChanged(!hasWhitelist.value);
               }
@@ -1667,7 +1673,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               ],
             )),
       ),
-      onTap: enabled
+      onTap: enabled && !isOptFixed
           ? () {
               onChanged(!hasIdWhitelist.value);
             }
@@ -1897,8 +1903,8 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
       return ListTile(
         leading: Icon(icon, color: _accentColor),
         title: titleWidget,
-        enabled: !locked,
-        onTap: onTap,
+        enabled: false,
+        onTap: null,
         trailing: trailing,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),

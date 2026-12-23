@@ -290,9 +290,12 @@ class ChatModel with ChangeNotifier {
   showChatPage(MessageKey key) async {
     if (isDesktop) {
       if (isConnManager) {
-        if (!_isShowCMSidePage) {
-          await toggleCMChatPage(key);
-        }
+        // SOS: chat window only, no connection-manager page.
+        changeCurrentKey(key);
+        _isShowCMSidePage = true;
+        await showCmWindow();
+        requestChatInputFocus();
+        notifyListeners();
       } else {
         if (_isChatOverlayHide()) {
           await toggleChatOverlay();
@@ -327,10 +330,10 @@ class ChatModel with ChangeNotifier {
       notifyListeners();
       await windowManager.show();
       if (isWindows) {
-        await setWindowsCmWindowBounds(kConnectionManagerWindowSizeClosedChat);
+        await setWindowsCmWindowBounds(kSosChatWindowSize);
       } else {
         await windowManager.setSizeAlignment(
-            kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
+            kSosChatWindowSize, Alignment.topRight);
       }
     } else {
       final currentSelectedTab =
@@ -343,10 +346,10 @@ class ChatModel with ChangeNotifier {
       requestChatInputFocus();
       await windowManager.show();
       if (isWindows) {
-        await setWindowsCmWindowBounds(kConnectionManagerWindowSizeOpenChat);
+        await setWindowsCmWindowBounds(kSosChatWindowSize);
       } else {
         await windowManager.setSizeAlignment(
-            kConnectionManagerWindowSizeOpenChat, Alignment.topRight);
+            kSosChatWindowSize, Alignment.topRight);
       }
       _isShowCMSidePage = !_isShowCMSidePage;
       notifyListeners();
