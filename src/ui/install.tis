@@ -12,7 +12,7 @@ class Install: Reactor.Component {
         return <div .content>
             <div style="font-size: 2em;">{translate('Installation')}</div>
             <div style="margin: 2em 0;">{translate('Installation Path')} {": "}<input|text disabled value={view.install_path()} #path_input />
-            <button .button .outline #path style="margin-left: 1em">{translate('Change Path')}</button>
+            <button .button .outline #path disabled style="margin-left: 1em">{translate('Change Path')}</button>
             </div>
             <div><button|checkbox #startmenu {startmenu_shortcuts}>{translate('Create start menu shortcuts')}</button></div>
             <div><button|checkbox #desktopicon {desktop_icon}>{translate('Create desktop icon')}</button></div>

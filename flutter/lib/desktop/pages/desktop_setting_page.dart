@@ -74,7 +74,7 @@ class DesktopSettingPage extends StatefulWidget {
     if (!bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) != 'Y')
       SettingsTabKey.network,
-    // SOS: Display tab stays visible/selectable even in incoming-only mode.
+    // SOS: Display tab stays visible in incoming-only mode but is grey-locked.
     SettingsTabKey.display,
     if (!bind.isDisableAccount()) SettingsTabKey.account,
     if (isWindows &&
@@ -91,8 +91,10 @@ class DesktopSettingPage extends StatefulWidget {
       _DesktopSettingPageState(initialTabkey);
 
   static void switch2page(SettingsTabKey page) {
-    // SOS: General and Network tabs are grey-locked; land on Security instead.
-    if (page == SettingsTabKey.general || page == SettingsTabKey.network) {
+    // SOS: General, Network and Display tabs are grey-locked; land on Security instead.
+    if (page == SettingsTabKey.general ||
+        page == SettingsTabKey.network ||
+        page == SettingsTabKey.display) {
       page = SettingsTabKey.safety;
     }
     try {
@@ -137,8 +139,9 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     var initialIndex = DesktopSettingPage.tabKeys.indexOf(initialTabkey);
     if (initialIndex == -1 ||
         initialTabkey == SettingsTabKey.general ||
-        initialTabkey == SettingsTabKey.network) {
-      // SOS: General/Network are grey-locked, open on Security.
+        initialTabkey == SettingsTabKey.network ||
+        initialTabkey == SettingsTabKey.display) {
+      // SOS: General/Network/Display are grey-locked, open on Security.
       initialIndex =
           DesktopSettingPage.tabKeys.indexOf(SettingsTabKey.safety);
       if (initialIndex == -1) initialIndex = 0;
@@ -257,9 +260,11 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           page = const _About();
           break;
       }
-      // SOS: General and Network content is greyed out and not interactive;
-      // Security/Display/Account (and Printer/About) stay usable.
-      if (tab == SettingsTabKey.general || tab == SettingsTabKey.network) {
+      // SOS: General, Network and Display content is greyed out and not interactive;
+      // Security/Account (and Printer/About) stay usable.
+      if (tab == SettingsTabKey.general ||
+          tab == SettingsTabKey.network ||
+          tab == SettingsTabKey.display) {
         page = IgnorePointer(child: Opacity(opacity: 0.5, child: page));
       }
       children.add(page);
@@ -373,7 +378,8 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
       final bool disabled = tab.key == SettingsTabKey.general ||
-          tab.key == SettingsTabKey.network; // SOS: only General/Network grey-locked
+          tab.key == SettingsTabKey.network ||
+          tab.key == SettingsTabKey.display; // SOS: General/Network/Display grey-locked
       return SizedBox(
         width: _kTabWidth,
         height: _kTabHeight,

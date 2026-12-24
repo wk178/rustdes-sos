@@ -181,6 +181,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                       TextField(
                         controller: controller,
                         readOnly: true,
+                        enabled: false, // SOS: installation path grey-locked
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.all(0.75 * em),
                         ),
@@ -188,8 +189,8 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                       Obx(
                         () => OutlinedButton.icon(
                           icon: Icon(Icons.folder_outlined, size: 16),
-                          onPressed:
-                              btnEnabled.value ? selectInstallPath : null,
+                          // SOS: Change Path grey-locked.
+                          onPressed: null,
                           style: buttonStyle,
                           label: Text(translate('Change Path')),
                         ),
