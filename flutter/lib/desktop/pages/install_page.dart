@@ -178,12 +178,35 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                     children: [
                       Text('${translate('Installation Path')}:')
                           .marginOnly(right: 10),
-                      TextField(
-                        controller: controller,
-                        readOnly: true,
-                        enabled: false, // SOS: installation path grey-locked
-                        decoration: InputDecoration(
-                          contentPadding: EdgeInsets.all(0.75 * em),
+                      // SOS: installation path grey-locked. Do not use
+                      // enabled:false here: in this Table layout it makes
+                      // the row height blow up and paints a huge grey block.
+                      IgnorePointer(
+                        child: SizedBox(
+                          height: 40,
+                          child: TextField(
+                            controller: controller,
+                            readOnly: true,
+                            enableInteractiveSelection: false,
+                            style: const TextStyle(color: Colors.grey),
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: isDarkTheme
+                                  ? const Color.fromARGB(135, 87, 87, 90)
+                                  : Colors.grey[200],
+                              enabledBorder: OutlineInputBorder(
+                                borderSide:
+                                    const BorderSide(color: Colors.grey),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderSide:
+                                    const BorderSide(color: Colors.grey),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              contentPadding: EdgeInsets.all(0.75 * em),
+                            ),
+                          ),
                         ),
                       ).workaroundFreezeLinuxMint().marginOnly(right: 10),
                       Obx(
