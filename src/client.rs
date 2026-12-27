@@ -4404,6 +4404,7 @@ fn activate_os(interface: &impl Interface, send_left_click: bool) {
     // No right click here: it popped up the context menu at (0,0) on the
     // controlled side on every connection. Mouse movement is enough to
     // wake the OS; the left click is only for the OS-password prompt.
+    // Rebuild note: wake-up stays mouse-movement only, no right click.
     if send_left_click {
         std::thread::sleep(Duration::from_millis(50));
         send_mouse(left_down, 0, 0, false, false, false, false, interface);
