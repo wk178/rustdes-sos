@@ -83,7 +83,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
     controller = TextEditingController(text: bind.installInstallPath());
     final installOptions = jsonDecode(bind.installInstallOptions());
     startmenu.value = false;
-    desktopicon.value = false;
+    desktopicon.value = true;
     printer.value = false;
   }
 
@@ -178,16 +178,11 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                     children: [
                       Text('${translate('Installation Path')}:')
                           .marginOnly(right: 10),
-                      IgnorePointer(
-                        child: Opacity(
-                          opacity: 0.5,
-                          child: TextField(
-                            controller: controller,
-                            readOnly: true,
-                            decoration: InputDecoration(
-                              contentPadding: EdgeInsets.all(0.75 * em),
-                            ),
-                          ),
+                      TextField(
+                        controller: controller,
+                        readOnly: true,
+                        decoration: InputDecoration(
+                          contentPadding: EdgeInsets.all(0.75 * em),
                         ),
                       ).workaroundFreezeLinuxMint().marginOnly(right: 10),
                       Obx(
@@ -214,11 +209,11 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                   ),
                 ],
               ).marginSymmetric(vertical: 2 * em),
-              Option(startmenu, label: 'Create start menu shortcuts', enabled: false)
+              Option(startmenu, label: 'Create start menu shortcuts')
                   .marginOnly(bottom: 7),
-              Option(desktopicon, label: 'Create desktop icon', enabled: false)
+              Option(desktopicon, label: 'Create desktop icon')
                   .marginOnly(bottom: 7),
-              Option(printer, label: 'Install {$appName} Printer', enabled: false),
+              Option(printer, label: 'Install {$appName} Printer'),
               Container(
                   padding: EdgeInsets.all(12),
                   decoration: BoxDecoration(
